@@ -424,13 +424,25 @@ async def api_vehicle(vehicle_id: int, db: Session = Depends(get_db)):
     return _vehicle_dict(v)
 
 
-# TEMPORARY DEBUG ONLY: print DNS resolution of the Supabase host so we can tell
-# whether this container has IPv6. REMOVED after diagnosis.
+# TEMPORARY DEBUG ONLY: test whether this container can actually reach the
+# Supabase DB host on 5432 (DNS resolution + TCP connect). REMOVED after diagnosis.
 @router.get("/__debug/dns")
-async def __debug_dns(request: Request, host: str = "db.cvkwautqpamdeduosrsy.supabase.co"):
-    import socket
+async def __debug_dns(request: Request):
+    import errno, socket
+    host = "db.cvkwautqpamdeduosrsy.supabase.co"
     try:
-        addrs = socket.getaddrinfo(host, 5432, type=socket.SOCK_STREAM)
-        return {"host": host, "addrs": [a[4][0] for a in addrs]}
+        infos = socket.getaddrinfo(host, 5432, type=socket.SOCK_STREAM)
+        results = []
+        for af, socktype, proto, canonname, sa in infos:
+            s = None
+            try:
+                s = socket.socket(af, socktype, proto)
+                rc = s.connect_ex(sa)
+                results.append({"family": af, "addr": sa, "rc": rc,
+                                "err": errno.errorcode(abs(rc)) if rc else None})
+            finally:
+                if s is not None:
+                    s.close()
+        return {"host": host, "results": results}
     except Exception as e:
         return {"host": host, "error": repr(e)}
