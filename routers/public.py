@@ -422,3 +422,15 @@ async def api_vehicle(vehicle_id: int, db: Session = Depends(get_db)):
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
     return _vehicle_dict(v)
+
+
+# TEMPORARY DEBUG ONLY: print DNS resolution of the Supabase host so we can tell
+# whether this container has IPv6. REMOVED after diagnosis.
+@router.get("/__debug/dns")
+async def __debug_dns(request: Request, host: str = "db.cvkwautqpamdeduosrsy.supabase.co"):
+    import socket
+    try:
+        addrs = socket.getaddrinfo(host, 5432, type=socket.SOCK_STREAM)
+        return {"host": host, "addrs": [a[4][0] for a in addrs]}
+    except Exception as e:
+        return {"host": host, "error": repr(e)}
