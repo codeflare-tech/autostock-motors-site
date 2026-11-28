@@ -439,7 +439,7 @@ async def __debug_dns(request: Request):
                 s = socket.socket(af, socktype, proto)
                 rc = s.connect_ex(sa)
                 results.append({"family": af, "addr": sa, "rc": rc,
-                                "err": errno.errorcode(abs(rc)) if rc else None})
+                                "err": errno.errorcode.get(abs(rc)) if rc else None})
             finally:
                 if s is not None:
                     s.close()
