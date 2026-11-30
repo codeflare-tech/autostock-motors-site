@@ -139,7 +139,10 @@ body { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-
     <div class="doc-list">
       {% for doc in documents %}
       <div class="doc-card">
-        <div class="doc-name">{{ doc.file_name }}</div>
+        <div class="doc-name">
+          {{ doc.file_name }}
+          {% if doc.data_url %}<a href="{{ doc.data_url }}" download="{{ doc.file_name }}" style="margin-left:8px;text-decoration:underline;">Download</a>{% endif %}
+        </div>
         <div class="doc-meta">{{ doc.document_type }} · {{ doc.mime }} · {{ (doc.size_bytes/1024)|round(1) }} KB · {{ doc.created_at }}</div>
       </div>
       {% endfor %}

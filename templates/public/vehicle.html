@@ -27,8 +27,8 @@
         <div class="card-meta" style="margin-top:6px;">{{ vehicle.year }} &middot; {{ vehicle.trim or vehicle.body_type }}</div>
         <div class="price-tag" style="margin-top:18px;">R {{ vehicle.price_formatted }}</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;">
-          <a href="#book" class="btn btn-gold">Book a Test Drive</a>
-          <a href="/applications?vehicle={{ vehicle.id }}" class="btn btn-ghost">Enquire</a>
+          <a href="#apply" class="btn btn-gold">Apply for this Car</a>
+          <a href="#book" class="btn btn-ghost">Book a Test Drive</a>
         </div>
 
         <dl class="spec-grid" style="margin-top:26px;">
@@ -59,6 +59,77 @@
   </div>
 </section>
 {% endif %}
+
+<section class="section section-alt" id="apply">
+  <div class="container">
+    <div class="panel" style="max-width:900px;margin:0 auto;">
+      <h2 style="font-size:22px;font-weight:800;text-transform:uppercase;">Apply for This Vehicle</h2>
+      <div class="divider"></div>
+      <p class="lead" style="margin-bottom:24px;">Applying for the <strong>{{ vehicle.make }} {{ vehicle.model }} ({{ vehicle.year }})</strong> — R {{ vehicle.price_formatted }}. Complete the details below and attach your documents; our team will contact you within 24 hours.</p>
+
+      <form method="post" action="/applications/submit" enctype="multipart/form-data">
+        <input type="hidden" name="vehicle_id" value="{{ vehicle.id }}">
+        <input type="hidden" name="preferred_make" value="{{ vehicle.make }}">
+        <input type="hidden" name="preferred_model" value="{{ vehicle.model }}">
+        <input type="hidden" name="preferred_year" value="{{ vehicle.year }}">
+        <input type="hidden" name="preferred_fuel" value="{{ vehicle.fuel_type }}">
+        <input type="hidden" name="preferred_transmission" value="{{ vehicle.transmission }}">
+        <input type="hidden" name="preferred_body" value="{{ vehicle.body_type }}">
+        <input type="hidden" name="source" value="Vehicle page">
+
+        <div class="form-grid">
+          <div class="field"><label for="ap_full_name">Full Name *</label><input id="ap_full_name" name="full_name" required autocomplete="name"></div>
+          <div class="field"><label for="ap_email">Email Address *</label><input id="ap_email" name="email" type="email" required autocomplete="email"></div>
+          <div class="field"><label for="ap_phone">Phone *</label><input id="ap_phone" name="phone" type="tel" required autocomplete="tel"></div>
+          <div class="field"><label for="ap_city">City</label><input id="ap_city" name="city" autocomplete="address-level2"></div>
+          <div class="field"><label for="ap_postal">Postal Code</label><input id="ap_postal" name="postal_code" autocomplete="postal-code"></div>
+          <div class="field"><label for="ap_province">Province</label>
+            <select id="ap_province" name="provinces">
+              <option value="">Select province</option>
+              <option value='["Gauteng"]'>Gauteng</option>
+              <option value='["KwaZulu-Natal"]'>KwaZulu-Natal</option>
+              <option value='["Western Cape"]'>Western Cape</option>
+              <option value='["Eastern Cape"]'>Eastern Cape</option>
+              <option value='["Northern Cape"]'>Northern Cape</option>
+              <option value='["Free State"]'>Free State</option>
+              <option value='["North West"]'>North West</option>
+              <option value='["Mpumalanga"]'>Mpumalanga</option>
+              <option value='["Limpopo"]'>Limpopo</option>
+            </select>
+          </div>
+          <div class="field"><label for="ap_budget_min">Budget (min)</label><input id="ap_budget_min" name="budget_min" type="number" min="0" placeholder="R"></div>
+          <div class="field"><label for="ap_budget_max">Budget (max)</label><input id="ap_budget_max" name="budget_max" type="number" min="0" placeholder="R"></div>
+          <div class="field full"><label for="ap_message">Additional Message</label><textarea id="ap_message" name="message" placeholder="Anything else we should know?"></textarea></div>
+        </div>
+
+        <div style="margin-top:24px;">
+          <strong style="display:block;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">I'm also interested in</strong>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+            <label class="spec-chip" style="padding:12px 16px;cursor:pointer;display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--fg);"><input type="checkbox" name="test_drive_needed" value="true" style="width:auto;"> Book a test drive</label>
+            <label class="spec-chip" style="padding:12px 16px;cursor:pointer;display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--fg);"><input type="checkbox" name="trade_in_needed" value="true" style="width:auto;"> Trade in my vehicle</label>
+            <label class="spec-chip" style="padding:12px 16px;cursor:pointer;display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--fg);"><input type="checkbox" name="financing_needed" value="true" style="width:auto;"> Finance options</label>
+          </div>
+        </div>
+
+        <div style="margin-top:28px;">
+          <strong style="display:block;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">Documents — PDF, JPG or PNG, max 5 MB each</strong>
+          <div class="form-grid">
+            <div class="field"><label for="ap_id_doc">ID Document</label><input id="ap_id_doc" name="id_document" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></div>
+            <div class="field"><label for="ap_address">Proof of Address</label><input id="ap_address" name="proof_address" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></div>
+            <div class="field"><label for="ap_income">Proof of Income / Payslip</label><input id="ap_income" name="proof_income" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></div>
+            <div class="field"><label for="ap_bank">Bank Statement</label><input id="ap_bank" name="bank_statement" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></div>
+            <div class="field full"><label for="ap_other">Other Document (optional)</label><input id="ap_other" name="other_document" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:28px;">
+          <button type="submit" class="btn btn-gold btn-block">Submit Application</button>
+          <p class="form-note">By submitting you agree to be contacted by AutoStock Motors about this application.</p>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
 
 <section class="section section-alt" id="book">
   <div class="container">

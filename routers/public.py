@@ -1,11 +1,12 @@
 """Public-facing routes: home, listings, vehicle detail, applications, test drives, contact."""
 from __future__ import annotations
 
+import base64
 import json
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Request, Form, Depends, HTTPException, status
+from fastapi import APIRouter, Request, Form, Depends, HTTPException, status, UploadFile, File
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from jinja2 import Undefined
@@ -15,7 +16,7 @@ from sqlalchemy.orm import Session
 import settings
 from database import get_db
 from models import (
-    Vehicle, Application, Lead, TestDrive, Contact, DocumentType,
+    Vehicle, Application, Lead, TestDrive, Contact, Document, DocumentType,
     LeadSource, LeadStage, LeadStatus, Priority, ApplicationStatus,
     BodyType, FuelType, Transmission, TestDriveStatus, VehicleCondition,
 )
@@ -207,8 +208,46 @@ async def application_submit(
     source: str = Form(""),
     referred_by: str = Form(""),
     vehicle_id: str = Form(""),
+    id_document: UploadFile | None = File(None),
+    proof_address: UploadFile | None = File(None),
+    proof_income: UploadFile | None = File(None),
+    bank_statement: UploadFile | None = File(None),
+    other_document: UploadFile | None = File(None),
     db: Session = Depends(get_db),
 ):
+    async def _collect(upload, doc_type, label):
+        """Validate one uploaded document and return a base64 record."""
+        if not upload or not getattr(upload, "filename", None):
+            return None
+        content = await upload.read()
+        if not content:
+            return None
+        mime = (upload.content_type or "application/octet-stream").split(";")[0].strip().lower()
+        if mime not in {"application/pdf", "image/jpeg", "image/png", "image/webp"}:
+            raise HTTPException(status_code=400, detail=f"{label}: PDF, JPG or PNG only")
+        if len(content) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail=f"{label}: maximum size is 5 MB")
+        return {
+            "document_type": doc_type,
+            "file_name": Path(upload.filename).name[:120],
+            "mime": mime,
+            "size_bytes": len(content),
+            "storage": "base64",
+            "data_url": f"data:{mime};base64,{base64.b64encode(content).decode('ascii')}",
+        }
+
+    documents = []
+    for upload, dtype, label in (
+        (id_document, DocumentType.ID.value, "ID document"),
+        (proof_address, DocumentType.ProofOfAddress.value, "Proof of address"),
+        (proof_income, DocumentType.ProofOfIncome.value, "Proof of income"),
+        (bank_statement, DocumentType.BankStatement.value, "Bank statement"),
+        (other_document, DocumentType.Other.value, "Other document"),
+    ):
+        item = await _collect(upload, dtype, label)
+        if item:
+            documents.append(item)
+
     try:
         year = int(preferred_year) if preferred_year else None
         budget_min_f = float(budget_min) if budget_min else None
@@ -266,6 +305,11 @@ async def application_submit(
     )
     db.add(lead)
     db.commit()
+
+    for item in documents:
+        db.add(Document(application_id=app.id, **item))
+    if documents:
+        db.commit()
 
     return RedirectResponse(url="/applications/thanks", status_code=303)
 
