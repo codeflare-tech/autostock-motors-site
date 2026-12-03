@@ -441,6 +441,19 @@ async def contact_thanks(request: Request):
 
 
 # ---------------------------------------------------------------------------
+# Legal pages
+# ---------------------------------------------------------------------------
+@router.get("/terms", response_class=HTMLResponse)
+async def terms(request: Request):
+    return render_template(request, "terms.html", {})
+
+
+@router.get("/privacy", response_class=HTMLResponse)
+async def privacy(request: Request):
+    return render_template(request, "privacy.html", {})
+
+
+# ---------------------------------------------------------------------------
 # API: list vehicles (JSON)
 # ---------------------------------------------------------------------------
 @router.get("/api/vehicles")
