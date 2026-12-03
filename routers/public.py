@@ -119,10 +119,16 @@ async def home(request: Request, db: Session = Depends(get_db)):
 @router.get("/cars", response_class=HTMLResponse)
 async def cars(request: Request,
                db: Session = Depends(get_db),
-               make: str = None, model: str = None, min_year: int = None,
-               max_year: int = None, max_price: float = None,
-               body_type: str = None, fuel_type: str = None,
-               transmission: str = None, search: str = None):
+               make: str | None = None, model: str | None = None, min_year: str | None = None,
+               max_year: int | None = None, max_price: str | None = None,
+               body_type: str | None = None, fuel_type: str | None = None,
+               transmission: str | None = None, search: str | None = None):
+    all_vehicles = db.query(Vehicle).filter(Vehicle.state == "New").all()
+    makes = sorted({str(v.make) for v in all_vehicles if v.make})
+    body_types = sorted({str(v.body_type) for v in all_vehicles if v.body_type})
+    fuel_types = sorted({str(v.fuel_type) for v in all_vehicles if v.fuel_type})
+    selected_models = sorted({str(v.model) for v in all_vehicles if v.model})
+
     q = db.query(Vehicle).filter(Vehicle.state == "New")
     if make: q = q.filter(Vehicle.make.ilike(f"%{make}%"))
     if model: q = q.filter(Vehicle.model.ilike(f"%{model}%"))
@@ -136,10 +142,7 @@ async def cars(request: Request,
         like = f"%{search}%"
         q = q.filter((Vehicle.make.ilike(like)) | (Vehicle.model.ilike(like)) | (Vehicle.trim.ilike(like)))
     vehicles = q.order_by(Vehicle.sort_order, desc(Vehicle.year)).all()
-    makes = sorted({v.make for v in vehicles})
-    body_types = sorted({v.body_type for v in vehicles})
-    fuel_types = sorted({v.fuel_type for v in vehicles})
-    transmissions = sorted({v.transmission for v in vehicles})
+    transmissions = sorted({str(v.transmission) for v in all_vehicles if v.transmission})
     # Convert query_params to a plain dict, excluding the request object
     filters = {}
     for k, v in request.query_params.items():
@@ -152,7 +155,7 @@ async def cars(request: Request,
         "transmissions": transmissions,
         "filters": filters,
         "request_params": request_params,
-        "selected_models": [v.model for v in vehicles],
+        "selected_models": selected_models,
     })
 
 
